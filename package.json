@@ -1,0 +1,28 @@
+{
+  "name": "colab-research-broker",
+  "version": "0.1.0",
+  "license": "MIT",
+  "packageManager": "pnpm@9.1.1",
+  "private": true,
+  "type": "module",
+  "description": "Credential-isolated EffectTS MCP server bridging ChatGPT Custom MCP Connectors to Google Colab GPU forensic campaigns",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "effect": "^3.15.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
