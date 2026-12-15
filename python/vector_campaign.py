@@ -29,9 +29,8 @@ def build_vector_bundle(dest, args):
     # run_campaign calls this before creating a Colab session. Keep the stock
     # driver as an importable module so the remote adapter can reuse its scan loop.
     with tarfile.open(dest, "w:gz") as archive:
-        for name in ("generators", "harvester", "scanner_gpu", "deep_offset_gpu",
-                     "pdf_vector_extractor", "vector_pdf_harvester"):
-            archive.add(campaign.SRC_DIR / f"{name}.py", f"src/{name}.py")
+        for path in sorted(campaign.SRC_DIR.glob("*.py")):
+            archive.add(path, f"src/{path.name}")
         archive.add(campaign.PROJECT_ROOT / "blindspots.json", "blindspots.json")
         archive.add(Path(__file__).with_name("vector_pipeline.py"), "remote_pipeline.py")
         add_bytes(archive, "pipeline.py", campaign.REMOTE_PIPELINE_TEMPLATE.encode())
@@ -63,7 +62,8 @@ def main():
     parser.add_argument("--limit-per-source", type=int)
     parser.add_argument("--stage", required=True)
     parser.add_argument("--engines", choices=("core", "extended"), required=True)
-    parser.add_argument("--seed-tier", choices=("tier_smoke", "tier_common", "tier_gpu_wide"), required=True)
+    parser.add_argument("--seed-tier", choices=("high_yield", "tier_smoke", "tier_common", "tier_gpu_wide"), required=True)
+    parser.add_argument("--gpus", default="L4,T4,A100,G4,H100")
     parser.add_argument("--stream-length", type=int, required=True)
     parser.add_argument("--cu-cap", type=float, required=True)
     parser.add_argument("--cfg", required=True)
@@ -88,11 +88,12 @@ def main():
     campaign.build_bundle = build_bundle
     with tempfile.TemporaryDirectory(prefix="broker-vector-") as private_dir:
         tempfile.tempdir = private_dir
+        gpus = tuple(g.strip().upper() for g in args.gpus.split(",") if g.strip())
         result = campaign.run_campaign(
             stage_name=args.stage, sources=args.sources or "registered_manifest",
             limit_per_source=args.limit_per_source or 1, engines=args.engines,
             seed_tier=args.seed_tier, stream_length=args.stream_length, deep_offset=True,
-            cu_cap=args.cu_cap, cfg=args.cfg, session_name=args.session,
+            gpus=gpus, cu_cap=args.cu_cap, cfg=args.cfg, session_name=args.session,
         )
     return (result.get("remote_exec") or {}).get("exit_code") or 0
 
